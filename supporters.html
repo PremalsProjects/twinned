@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Supporters | Twinned</title>
+<meta name="description" content="The people who bought a coffee to keep Twinned free, ad-free and running.">
+<meta property="og:title" content="Supporters | Twinned">
+<meta property="og:description" content="The people who bought a coffee to keep Twinned free, ad-free and running.">
+<meta property="og:image" content="https://findmywrappedtwin.vercel.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e2432e">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111318);--ink:light-dark(#16181d,#eef0f4);--mute:light-dark(#5b6170,#a3a9b8);--line:light-dark(#e3e5ea,#2b2f38);--card:light-dark(#fff6f4,#1b1e25);--red:#e2432e;--blue:#1d2d72}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Archivo,system-ui,sans-serif}
+h1,h2{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(32px,6vw,48px);margin:0 0 14px}
+.top{background:var(--red);color:#fff;padding:14px max(5vw,16px)}.top a{color:#fff;font-family:"Archivo Black";font-size:20px;text-decoration:none}
+main{max-width:720px;margin:0 auto;padding:40px max(5vw,16px) 56px}
+.lead{font-size:19px;color:var(--mute);margin:0}a{color:inherit}
+.list{list-style:none;padding:0;margin:30px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.s{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:4px}
+.s .cup{font-size:30px;line-height:1}
+.s b{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;font-size:24px}
+.s span{color:var(--mute);font-size:15px}
+.s q{margin-top:6px;font-style:italic}
+.cta{margin:40px 0 0;padding:24px;border-radius:20px;background:var(--blue);color:#fff}.cta p{margin:0 0 14px;font-weight:700;font-size:19px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:999px;background:#ffdd00;color:#16181d;font-weight:700;text-decoration:none;margin:0 8px 8px 0}
+.btn.w{background:#fff}
+.more{margin-top:30px;padding-top:18px;border-top:1px solid var(--line);color:var(--mute);font-size:15px}
+</style>
+</head>
+<body>
+<header class="top"><a href="/">Twinned</a></header>
+<main>
+<h1>Thank you, supporters</h1>
+<p class="lead">Twinned is free, has no ads and never sells your data. These people bought a coffee to help keep it running. Every one of them makes this possible.</p>
+
+<ul class="list" id="list"></ul>
+
+<div class="cta"><p>Want your name up here too?</p><a class="btn" href="https://buymeacoffee.com/premalsprojects" target="_blank" rel="noopener">Buy me a coffee</a><a class="btn w" href="/#find">Find my twin</a></div>
+<div class="more">Your name appears here after you support, using the name you give. Want it changed or removed? Leave a note with your coffee and it’ll be updated.<br>Twinned is a fan project and isn’t affiliated with Spotify.</div>
+</main>
+<script>
+// To add a supporter: add a line like {name:"Sam", coffees:2, note:"Found my twin!"}. The newest go first.
+const SUPPORTERS = [
+  {name: "Anna", coffees: 1, note: "", date: "December 2026"}
+];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('list').innerHTML = SUPPORTERS.map(s =>
+  `<li class="s"><div class="cup" aria-hidden="true">${'☕'.repeat(Math.min(s.coffees || 1, 5))}</div><b>${esc(s.name)}</b><span>${s.coffees > 1 ? s.coffees + ' coffees' : '1 coffee'}${s.date ? ' · ' + esc(s.date) : ''}</span>${s.note ? `<q>${esc(s.note)}</q>` : ''}</li>`
+).join('');
+</script>
+</body>
+</html>
