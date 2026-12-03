@@ -454,9 +454,9 @@ const loadTess=()=>tessP||(tessP=new Promise((res,rej)=>{const s=document.create
 $('#shots').addEventListener('change',async()=>{const files=[...$('#shots').files].slice(0,4);if(!files.length)return;
   $('#thumbs').innerHTML='';files.forEach(f=>{const i=new Image();i.alt='';i.src=URL.createObjectURL(f);$('#thumbs').append(i)});
   const bar=$('#ocrBar'),fill=bar.firstElementChild,msg=$('#ocrMsg');bar.hidden=false;fill.style.width='4%';msg.textContent=t('Loading the reader (first time only)…');
-  try{const T=await loadTess();let done=0;const w=await T.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')fill.style.width=Math.round(((done+m.progress)/files.length)*100)+'%'}});
+  try{const T=await loadTess();let done=0;const OCR={es:'spa',pt:'por',fr:'fra',de:'deu',it:'ita',nl:'nld',pl:'pol',tr:'tur',id:'ind',ja:'jpn',ko:'kor'};const w=await T.createWorker(OCR[I18N.lang]?'eng+'+OCR[I18N.lang]:'eng',1,{logger:m=>{if(m.status==='recognizing text')fill.style.width=Math.round(((done+m.progress)/files.length)*100)+'%'}});
     let text='';for(const f of files){msg.textContent=t('Reading screenshot {n} of {total}…',{n:done+1,total:files.length});const r=await w.recognize(f);text+='\n'+r.data.text;done++}
-    await w.terminate();const got=parseCards(text),keys=Object.keys(got);
+    await w.terminate();await loadCities();const got=parseCards(text),keys=Object.keys(got);
     keys.forEach(k=>{if(F(k))F(k).value=got[k]});if(got.twin_city){F('twin_lat').value='';F('twin_lon').value='';await loadCities();resolveCity('twin')}saveDraft();fill.style.width='100%';
     msg.innerHTML=keys.length?`<span class="found">${esc(t(keys.length===1?'Filled in 1 detail. Check it below, then add your own.':'Filled in {n} details. Check them below, then add your own.',{n:keys.length}))}</span>`:esc(t('We couldn’t read those clearly. Type the details below instead.'));
   }catch{msg.textContent=t('The reader didn’t load. Type the details below instead.');bar.hidden=true}
@@ -473,6 +473,31 @@ function parseCards(raw){const txt=raw.replace(/[‘’]/g,"'").replace(/[“”
   if(m=txt.match(/joined\s+spotify[^\d]{0,20}(20[0-2]\d)/i))o.twin_joined=m[1];
   if(m=txt.match(/\bage\b[^\d]{0,15}(\d{2})\b/i)||txt.match(/\b(\d{2})\s*(?:years?\s*old|y\/?o)\b/i))if(+m[1]>=18)o.twin_age=m[1];
   const ul=after(/^usually\s+listens:?/i).toLowerCase();if(ul)o.twin_listen=/morning/.test(ul)?'Morning':/afternoon/.test(ul)?'Afternoon':/evening/.test(ul)?'Evening':/night/.test(ul)?'Late night':'';if(!o.twin_listen)delete o.twin_listen;
+  return genericClues(txt,o)}
+
+/* language-independent clues: star signs, years, ages, listening time and "City, Country" in all 12 site languages */
+const SIGN_NAMES={"Aries": ["Ariete", "Widder", "Bélier", "Baran", "おひつじ座", "Áries", "Aries", "양자리", "牡羊座", "Ram", "Koç"], "Taurus": ["Taureau", "Taurus", "Touro", "Stier", "Tauro", "황소자리", "おうし座", "Boğa", "Toro", "Byk", "牡牛座"], "Gemini": ["Tweelingen", "Bliźnięta", "Zwillinge", "Géminis", "İkizler", "Gemelli", "Gémeaux", "Gemini", "Gêmeos", "쌍둥이자리", "ふたご座", "双子座"], "Cancer": ["Yengeç", "Cancer", "Kreeft", "Cancro", "Cáncer", "Câncer", "Krebs", "게자리", "Rak", "かに座", "蟹座"], "Leo": ["Leone", "Aslan", "Leeuw", "Löwe", "사자자리", "Leão", "Lion", "Leo", "獅子座", "しし座", "Lew"], "Virgo": ["Jungfrau", "Vergine", "Vierge", "Virgem", "Başak", "Virgo", "Maagd", "Panna", "おとめ座", "처녀자리", "乙女座"], "Libra": ["Weegschaal", "Bilancia", "Balance", "Terazi", "てんびん座", "Libra", "Waage", "천칭자리", "Waga", "天秤座"], "Scorpio": ["Schorpioen", "Escorpião", "Scorpione", "Skorpion", "Escorpio", "Scorpion", "Scorpio", "Akrep", "さそり座", "전갈자리", "蠍座"], "Sagittarius": ["Boogschutter", "Sagittarius", "Sagitarius", "Sagittario", "Sagittaire", "Sagitario", "Sagitário", "Strzelec", "Schütze", "사수자리", "Yay", "射手座", "人馬宮", "いて座"], "Capricorn": ["Capricornio", "Capricornus", "Capricórnio", "Capricorne", "Capricorno", "Koziorożec", "Steinbock", "Capricorn", "Steenbok", "Oğlak", "염소자리", "山羊座", "やぎ座"], "Aquarius": ["Wassermann", "Acquario", "Waterman", "Aquarius", "Acuario", "Verseau", "Aquário", "Wodnik", "みずがめ座", "Kova", "물병자리", "水瓶座"], "Pisces": ["Poissons", "Pisces", "Fische", "Peixes", "Vissen", "Piscis", "Balık", "물고기자리", "Pesci", "Ryby", "うお座", "魚座"]};
+const LISTEN_WORDS={Morning:['morning','mañana','manhã','manha','matin','morgens','morgen','mattina','mattino','ochtend','rano','sabah','pagi','朝','午前','아침','오전'],
+  Afternoon:['afternoon','tarde','après-midi','apres-midi','nachmittag','pomeriggio','middag','popołudni','popoludni','öğleden sonra','ogleden sonra','siang','昼','午後','오후'],
+  Evening:['evening','anochecer','noite','soir','abend','sera','avond','wieczor','wieczór','akşam','aksam','sore','夕方','저녁'],
+  'Late night':['late night','night','madrugada','noche','nuit','nacht','notte','noc','nocy','gece','larut','malam','深夜','夜','밤','새벽']};
+const AGE_UNITS='years? old|y/?o|años|anos|ans|jahre|anni|jaar|lat|yaş|yas|tahun|歳|세';
+const AGE_LABELS='age|edad|idade|âge|alter|età|leeftijd|wiek|yaş|umur|年齢|나이';
+let COUNTRY_NAMES=null;
+function countryFromText(v){if(!COUNTRY_NAMES){COUNTRY_NAMES=new Map();const codes=[...new Set((CITIES||[]).map(x=>x.c))];
+    for(const loc of Object.keys(LANGS)){let dn=null;try{dn=new Intl.DisplayNames([loc],{type:'region'})}catch{continue}
+      for(const c of codes){const n=dn.of(c);if(n&&n!==c)COUNTRY_NAMES.set(fold(n),RN?.of(c)||n)}}}
+  return COUNTRY_NAMES.get(fold(v))||null}
+function genericClues(txt,o){
+  const lines=txt.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(!o.twin_sign){for(const [en,names] of Object.entries(SIGN_NAMES)){if(names.some(n=>(/^[\p{Script=Latin}]+$/u.test(n)?new RegExp('(?<!\\p{L})'+n+'(?!\\p{L})','iu'):new RegExp(n,'u')).test(txt))){o.twin_sign=en;break}}}
+  if(!o.twin_joined){const ys=[...txt.matchAll(/(?<!\d)(200[6-9]|201\d|202[0-5])(?!\d)/g)].map(m=>m[1]);if(ys.length)o.twin_joined=ys[0]}
+  if(!o.twin_age){let m=txt.match(new RegExp('(?<!\\d)(\\d{2})\\s*(?:'+AGE_UNITS+')','iu'))||txt.match(new RegExp('(?:'+AGE_LABELS+')[^\\d\\n]{0,15}\\n?\\s*(\\d{2})(?!\\d)','iu'));
+    if(!m){const all=Object.values(SIGN_NAMES).flat();const sl=lines.find(l=>/(?<!\d)\d{2}(?!\d)/.test(l)&&all.some(n=>l.includes(n)));if(sl)m=sl.match(/(?<!\d)(\d{2})(?!\d)/)}
+    if(m&&+m[1]>=18&&+m[1]<=99)o.twin_age=m[1]}
+  if(!o.twin_listen){const low=txt.toLowerCase();for(const [en,ws] of Object.entries(LISTEN_WORDS))if(ws.some(w=>low.includes(w))){o.twin_listen=en;break}}
+  if(!o.twin_city){for(const l of lines){const parts=l.split(/\s*[,、，]\s*/);if(parts.length===2&&parts[0].length<=40){const cn=countryFromText(parts[1]);if(cn){o.twin_city=parts[0].replace(/^[^\p{L}]+/u,'');o.twin_country=cn;break}}}}
+  else if(o.twin_country){const cn=countryFromText(o.twin_country);if(cn)o.twin_country=cn}
   return o}
 
 /* ---------- birthday -> age + sign (the date itself is never saved) ---------- */
