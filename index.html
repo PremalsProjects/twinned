@@ -41,15 +41,17 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--blue);outline-offse
 .logo{display:flex;align-items:center;gap:8px;font-family:"Archivo Black";font-size:22px;text-decoration:none;margin-right:auto}
 .logo svg{width:30px;height:30px}
 .nav{display:flex;gap:4px;overflow-x:auto}
-.nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;text-decoration:none;font-weight:700;color:var(--mute);white-space:nowrap}
+.nav a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;text-decoration:none;font-weight:700;color:var(--mute);white-space:nowrap}
 .nav a[aria-current=page]{background:var(--soft);color:var(--ink)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-left:6px}
 .demo{background:var(--blued);color:#fff;text-align:center;font-size:14px;padding:8px 16px}
-@media(max-width:520px){.logo span{display:none}.nav a{padding:0 11px}}
+.lang{flex:none;min-height:40px;max-width:150px;padding:0 8px;border:2px solid var(--line);border-radius:999px;background:var(--card);font-size:14px;font-weight:700;order:3}
+@media(max-width:520px){.logo span{display:none}.nav a{padding:0 9px;font-size:15px}.lang{max-width:64px;padding:0 4px}}
 </style>
 <div class="demo" id="demoBar" hidden>Demo mode: the people you meet here are made up. Add your Supabase keys in config.js to go live.</div>
 <header class="top"><div class="wrap">
   <a class="logo" href="#home" aria-label="Twinned home"><svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#e2432e"/><g fill="#fff"><rect x="6" y="11" width="3" height="8" rx="1.5"/><rect x="11" y="7" width="3" height="16" rx="1.5"/></g><g fill="#1d2d72"><rect x="16" y="7" width="3" height="16" rx="1.5"/><rect x="21" y="11" width="3" height="8" rx="1.5"/></g></svg><span>Twinned</span></a>
+  <select id="lang" class="lang" aria-label="Language"></select>
   <nav class="nav" aria-label="Main">
     <a href="#find" data-nav="find">Find my twin</a>
     <a href="#matches" data-nav="matches">Matches<span class="dot" id="navDot" hidden></span></a>
@@ -199,7 +201,7 @@ legend+*{clear:both}
         <label class="f"><span>Star sign</span><select id="f-twin_sign" class="signs"></select></label>
         <label class="f"><span>Joined Spotify</span><input id="f-twin_joined" type="number" inputmode="numeric" min="2006" max="2026" placeholder="Year"></label>
       </div>
-      <label class="f"><span>Usually listens</span><input id="f-twin_listen" maxlength="40" list="listens" placeholder="As shown on the card"></label>
+      <label class="f"><span>Usually listens</span><select id="f-twin_listen"><option value="">Choose</option><option value="Morning">Morning</option><option value="Afternoon">Afternoon</option><option value="Evening">Evening</option><option value="Late night">Late night</option></select></label>
     </fieldset>
 
     <fieldset>
@@ -217,7 +219,7 @@ legend+*{clear:both}
       </div>
       <div class="r2">
         <label class="f"><span>Joined Spotify</span><input id="f-my_joined" type="number" inputmode="numeric" min="2006" max="2026" placeholder="Year"></label>
-        <label class="f"><span>Usually listen</span><input id="f-my_listen" maxlength="40" list="listens"></label>
+        <label class="f"><span>Usually listen</span><select id="f-my_listen"><option value="">Choose</option><option value="Morning">Morning</option><option value="Afternoon">Afternoon</option><option value="Evening">Evening</option><option value="Late night">Late night</option></select></label>
       </div>
       <label class="f"><span>How your twin can reach you (optional)</span><input id="f-contact" maxlength="120" placeholder="Instagram, email, Discord…"></label>
       <p class="hint" style="margin-top:-8px">Hidden until you've both confirmed each other.</p>
@@ -230,7 +232,6 @@ legend+*{clear:both}
     <div id="ts"></div>
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center"><button class="btn red" id="save" type="submit">Find my twin</button><span class="formmsg" id="pmsg" role="status"></span></div>
   </form>
-  <datalist id="listens"><option>Morning</option><option>Afternoon</option><option>Evening</option><option>Late night</option></datalist>
 </section>
 
 <style>
@@ -265,7 +266,7 @@ legend+*{clear:both}
       <p class="muted" style="margin:0">Your twin has to join too. Post this to your story, TikTok or group chats. It shows your music clues and the city you're searching in, never your name, age or sign.</p>
       <div class="acts"><button class="btn red" id="share" type="button">Share poster</button><button class="btn ghost" id="dl" type="button">Download</button><button class="btn ghost" id="copy" type="button">Copy link</button></div>
       <p class="formmsg" id="shareMsg" role="status" style="margin:10px 0 0"></p>
-      <p class="muted" data-coffee-row hidden style="margin:16px 0 0;font-size:15px">Twinned is free, has no ads and never sells your data. If it helped, <a data-coffee target="_blank" rel="noopener">buy me a coffee</a> to keep it running.</p>
+      <p class="muted" data-coffee-row hidden style="margin:16px 0 0;font-size:15px"><span>Twinned is free, has no ads and never sells your data.</span> <a data-coffee target="_blank" rel="noopener">Buy me a coffee to keep it running</a></p>
     </div>
   </div>
 </div></section>
@@ -338,12 +339,32 @@ const FIELDS=['artist_a','artist_b','song','genre','twin_city','twin_country','t
 const NUMS=['twin_age','twin_joined','my_age','my_joined'],FLOATS=['my_lat','my_lon','twin_lat','twin_lon'];
 const CFG=window.TWIN_CONFIG||{};const DEMO=!(CFG.supabaseUrl&&CFG.supabaseAnonKey&&window.supabase);
 let sb=null,uid=null,profile=null,matches=[],chatWith=null,chatSub=null,pollT=null;
-const toast=t=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3200)};
+const toast=msg=>{const e=$('#toast');e.textContent=msg;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3200)};
+
+/* ---------- translations ---------- */
+const LANGS={en:'English',es:'Español',pt:'Português',fr:'Français',de:'Deutsch',it:'Italiano',nl:'Nederlands',pl:'Polski',tr:'Türkçe',id:'Bahasa Indonesia',ja:'日本語',ko:'한국어'};
+const I18N={lang:'en',dict:{}};
+const t=(s,v)=>{let r=I18N.dict[s]??s;if(v)r=r.replace(/\{(\w+)\}/g,(m,k)=>v[k]??m);return r};
+const T_NODES=[],T_ATTRS=[];
+{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentElement;return !p||p.closest('script,style,#lang')||!/\p{L}/u.test(n.nodeValue)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}});
+  let n;while(n=w.nextNode()){const raw=n.nodeValue;T_NODES.push([n,raw,raw.replace(/\s+/g,' ').trim()])}
+  $$('[placeholder],[aria-label]').forEach(el=>['placeholder','aria-label'].forEach(a=>{if(el.hasAttribute(a))T_ATTRS.push([el,a,el.getAttribute(a)])}))}
+function applyStatic(){for(const [n,raw,key] of T_NODES){const tr=I18N.dict[key];n.nodeValue=tr?(raw.match(/^\s*/)[0]+tr+raw.match(/\s*$/)[0]):raw}
+  for(const [el,a,v] of T_ATTRS)el.setAttribute(a,t(v));document.title=t('Twinned: find your Wrapped audio twin');document.documentElement.lang=I18N.lang}
+function pickLang(){const saved=LS.get('twin.lang',null);if(saved&&LANGS[saved])return saved;
+  for(const l of (navigator.languages||[navigator.language||'en'])){const c=String(l).toLowerCase().split('-')[0];if(LANGS[c])return c}return 'en'}
+async function setLang(code,rerender){if(!LANGS[code])code='en';let d={};
+  if(code!=='en'){try{d=await fetch('lang/'+code+'.json').then(r=>{if(!r.ok)throw 0;return r.json()})}catch{code='en';d={}}}
+  I18N.lang=code;I18N.dict=d;$('#lang').value=code;applyStatic();renderSigns();
+  if(rerender){loadHome();fillForm(profile||LS.get('twin.draft',null));if(!$('#v-matches').hidden&&profile){renderMatches();drawPoster()}if(!$('#v-account').hidden)renderAccount()}}
+$('#lang').innerHTML=Object.entries(LANGS).map(([c,n])=>`<option value="${c}">${c.toUpperCase()} · ${n}</option>`).join('');
+$('#lang').addEventListener('change',e=>{LS.set('twin.lang',e.target.value);setLang(e.target.value,true)});
 
 /* hero decoration */
 const bars=(el,seed)=>{el.innerHTML=Array.from({length:18},(_,i)=>`<i style="height:${Math.round(20+70*Math.abs(Math.sin(i*1.3+seed)))}%"></i>`).join('')};
 bars($('#barsA'),0);bars($('#barsB'),.6);
-$$('.signs').forEach(s=>s.innerHTML='<option value="">Choose</option>'+SIGNS.map(x=>`<option>${x}</option>`).join(''));
+function renderSigns(){$$('.signs').forEach(s=>{const v=s.value;s.innerHTML=`<option value="">${esc(t('Choose'))}</option>`+SIGNS.map(x=>`<option value="${x}">${esc(t(x))}</option>`).join('');s.value=v})}
+renderSigns();
 
 /* ---------- scoring (demo only; the live site scores in the database) ---------- */
 const km=(a,b,c,d)=>[a,b,c,d].some(v=>v==null||v==='')?Infinity:6371*2*Math.asin(Math.sqrt(Math.sin((c-a)*Math.PI/360)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin((d-b)*Math.PI/360)**2));
@@ -402,17 +423,17 @@ function route(){let v=location.hash.slice(1);if(v.includes('access_token')||v.i
 window.addEventListener('hashchange',route);
 
 /* ---------- home ---------- */
-async function loadHome(){try{const s=await api.stats();if(s.listeners)$('#stat').innerHTML=`<b>${Number(s.listeners).toLocaleString()}</b> listeners searching${s.twins?` · <b>${Number(s.twins).toLocaleString()}</b> twins found`:''}`}catch{}
-  try{const w=await api.wall();window._wall=w;$('#wall').innerHTML=w.length?w.map((c,i)=>`<div class="wi"><div class="hop">${esc(c.artist_a)} <span>to</span> ${esc(c.artist_b)}</div><p>${c.song?`Both played ${esc(c.song)}`:''}${c.song&&c.genre?' · ':''}${esc(c.genre||'')}</p><p>Looking near ${esc([c.twin_city,c.twin_country].filter(Boolean).join(', '))}</p><button class="btn ghost small" data-w="${i}" type="button">That's my connection</button></div>`).join(''):'<p class="muted">Be the first card on the wall.</p>'}catch{$('#wall').innerHTML='<p class="muted">The wall is taking a break. Try again soon.</p>'}}
-$('#wall').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const c=window._wall[+b.dataset.w];['artist_a','artist_b','song','genre'].forEach(k=>{if(!$('#f-'+k).value)$('#f-'+k).value=c[k]||''});saveDraft();location.hash='#find';toast('Connection filled in. Add the rest of your card.')});
+async function loadHome(){try{const s=await api.stats();if(s.listeners)$('#stat').innerHTML=t('{n} listeners searching',{n:`<b>${Number(s.listeners).toLocaleString(I18N.lang)}</b>`})+(s.twins?' · '+t('{n} twins found',{n:`<b>${Number(s.twins).toLocaleString(I18N.lang)}</b>`}):'')}catch{}
+  try{const w=await api.wall();window._wall=w;$('#wall').innerHTML=w.length?w.map((c,i)=>`<div class="wi"><div class="hop">${esc(c.artist_a)} <span>→</span> ${esc(c.artist_b)}</div><p>${c.song?esc(t('Both played {song}',{song:c.song})):''}${c.song&&c.genre?' · ':''}${esc(c.genre||'')}</p><p>${esc(t('Looking near {place}',{place:[c.twin_city,c.twin_country].filter(Boolean).join(', ')}))}</p><button class="btn ghost small" data-w="${i}" type="button">${esc(t("That's my connection"))}</button></div>`).join(''):`<p class="muted">${esc(t('Be the first card on the wall.'))}</p>`}catch{$('#wall').innerHTML=`<p class="muted">${esc(t('The wall is taking a break. Try again soon.'))}</p>`}}
+$('#wall').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const c=window._wall[+b.dataset.w];['artist_a','artist_b','song','genre'].forEach(k=>{if(!$('#f-'+k).value)$('#f-'+k).value=c[k]||''});saveDraft();location.hash='#find';toast(t('Connection filled in. Add the rest of your card.'))});
 
 /* ---------- form ---------- */
 const F=k=>$('#f-'+k);
 function readForm(){const p={};FIELDS.forEach(k=>{let v=F(k).value.trim();p[k]=NUMS.includes(k)?(v?parseInt(v,10):null):FLOATS.includes(k)?(v!==''&&isFinite(+v)?+v:null):(v||null)});p.on_wall=F('on_wall').checked;return p}
-function fillForm(p){if(!p)return;FIELDS.forEach(k=>{if(p[k]!=null)F(k).value=p[k]});if(p.my_age&&!F('bday').value)$('#bdayOut').textContent=`Saved as ${p.my_age}${p.my_sign?', '+p.my_sign:''}. Only add your birthday again to change it.`;if(p.on_wall!=null)F('on_wall').checked=p.on_wall;F('ok').checked=!!profile;$('#save').textContent=profile?'Save and see matches':'Find my twin'}
+function fillForm(p){if(!p)return;FIELDS.forEach(k=>{if(p[k]!=null)F(k).value=p[k]});if(p.my_age&&!F('bday').value)$('#bdayOut').textContent=t('Saved as {details}. Only add your birthday again to change it.',{details:p.my_age+(p.my_sign?', '+t(p.my_sign):'')});if(p.on_wall!=null)F('on_wall').checked=p.on_wall;F('ok').checked=!!profile;$('#save').textContent=t(profile?'Save and see matches':'Find my twin')}
 const saveDraft=()=>LS.set('twin.draft',readForm());
 $('#pf').addEventListener('input',saveDraft);
-const pmsg=(t,err)=>{$('#pmsg').textContent=t;$('#pmsg').className='formmsg'+(err?' err':'')};
+const pmsg=(m,err)=>{$('#pmsg').textContent=t(m);$('#pmsg').className='formmsg'+(err?' err':'')};
 $('#pf').addEventListener('submit',async e=>{e.preventDefault();applyBday();await loadCities();resolveCity('twin');resolveCity('my');const p=readForm();
   if(!p.artist_a||!p.artist_b)return pmsg('Add the two artists from "How you’re connected". It’s the main clue.',1);
   if(!p.twin_city)return pmsg('Add the city from your twin’s card.',1);
@@ -424,7 +445,7 @@ $('#pf').addEventListener('submit',async e=>{e.preventDefault();applyBday();awai
   if(!F('ok').checked)return pmsg('Tick the box to confirm you’re 18+ and happy to be matched.',1);
   $('#save').disabled=true;pmsg('Searching…');
   try{await api.save(p);profile=await api.mine()||p;LS.set('twin.draft',null);pmsg('');afterAuth();location.hash='#matches'}
-  catch(err){pmsg(/captcha/i.test(err?.message||'')?'The bot check didn\u2019t finish. Tick the box above if you see one, then try again.':/anonymous/i.test(err?.message||'')?'Sign-ups are switched off right now. Try again soon.':/rate|too many/i.test(err?.message||'')?'Lots of people are joining. Wait a minute and try again.':'Couldn’t save. Check your connection and try again.',1)}
+  catch(err){pmsg(/captcha/i.test(err?.message||'')?'The bot check didn’t finish. Tick the box above if you see one, then try again.':/anonymous/i.test(err?.message||'')?'Sign-ups are switched off right now. Try again soon.':/rate|too many/i.test(err?.message||'')?'Lots of people are joining. Wait a minute and try again.':'Couldn’t save. Check your connection and try again.',1)}
   $('#save').disabled=false});
 
 /* ---------- screenshot reading (on device) ---------- */
@@ -432,32 +453,32 @@ let tessP=null;
 const loadTess=()=>tessP||(tessP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js';s.onload=()=>res(window.Tesseract);s.onerror=()=>{tessP=null;rej()};document.head.append(s)}));
 $('#shots').addEventListener('change',async()=>{const files=[...$('#shots').files].slice(0,4);if(!files.length)return;
   $('#thumbs').innerHTML='';files.forEach(f=>{const i=new Image();i.alt='';i.src=URL.createObjectURL(f);$('#thumbs').append(i)});
-  const bar=$('#ocrBar'),fill=bar.firstElementChild,msg=$('#ocrMsg');bar.hidden=false;fill.style.width='4%';msg.textContent='Loading the reader (first time only)…';
+  const bar=$('#ocrBar'),fill=bar.firstElementChild,msg=$('#ocrMsg');bar.hidden=false;fill.style.width='4%';msg.textContent=t('Loading the reader (first time only)…');
   try{const T=await loadTess();let done=0;const w=await T.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')fill.style.width=Math.round(((done+m.progress)/files.length)*100)+'%'}});
-    let text='';for(const f of files){msg.textContent=`Reading screenshot ${done+1} of ${files.length}…`;const r=await w.recognize(f);text+='\n'+r.data.text;done++}
+    let text='';for(const f of files){msg.textContent=t('Reading screenshot {n} of {total}…',{n:done+1,total:files.length});const r=await w.recognize(f);text+='\n'+r.data.text;done++}
     await w.terminate();const got=parseCards(text),keys=Object.keys(got);
     keys.forEach(k=>{if(F(k))F(k).value=got[k]});if(got.twin_city){F('twin_lat').value='';F('twin_lon').value='';await loadCities();resolveCity('twin')}saveDraft();fill.style.width='100%';
-    msg.innerHTML=keys.length?`<span class="found">Filled in ${keys.length} ${keys.length===1?'detail':'details'}. Check them below, then add your own.</span>`:'We couldn’t read those clearly. Type the details below instead.';
-  }catch{msg.textContent='The reader didn’t load. Type the details below instead.';bar.hidden=true}
+    msg.innerHTML=keys.length?`<span class="found">${esc(t(keys.length===1?'Filled in 1 detail. Check it below, then add your own.':'Filled in {n} details. Check them below, then add your own.',{n:keys.length}))}</span>`:esc(t('We couldn’t read those clearly. Type the details below instead.'));
+  }catch{msg.textContent=t('The reader didn’t load. Type the details below instead.');bar.hidden=true}
   $('#shots').value=''});
-function parseCards(raw){const t=raw.replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[|]/g,'I'),o={};let m;
+function parseCards(raw){const txt=raw.replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[|]/g,'I'),o={};let m;
   const clean=s=>s.replace(/\s+/g,' ').replace(/^["'\s]+|["'.,\s]+$/g,'').trim();
-  if(m=t.match(/hop(?:ped)?\s+from\s+([\s\S]+?)\s+to\s+([\s\S]+?)(?:[.\n]|$)/i)){o.artist_a=clean(m[1]);o.artist_b=clean(m[2])}
-  if(m=t.match(/share\s+([\s\S]+?)\s+as\s+(?:a\s+|your\s+)?top\s+genre/i))o.genre=clean(m[1]);
-  if(m=t.match(/(?:each|both)\s+played\s+"?([\s\S]+?)"?(?:\s+more\s+than|\s+by\s|[.\n]|$)/i))o.song=clean(m[1]);
-  const lines=t.split('\n').map(s=>s.trim()).filter(Boolean),after=re=>{const i=lines.findIndex(l=>re.test(l));return i>=0?(lines[i].replace(re,'').trim()||lines[i+1]||''):''};
+  if(m=txt.match(/hop(?:ped)?\s+from\s+([\s\S]+?)\s+to\s+([\s\S]+?)(?:[.\n]|$)/i)){o.artist_a=clean(m[1]);o.artist_b=clean(m[2])}
+  if(m=txt.match(/share\s+([\s\S]+?)\s+as\s+(?:a\s+|your\s+)?top\s+genre/i))o.genre=clean(m[1]);
+  if(m=txt.match(/(?:each|both)\s+played\s+"?([\s\S]+?)"?(?:\s+more\s+than|\s+by\s|[.\n]|$)/i))o.song=clean(m[1]);
+  const lines=txt.split('\n').map(s=>s.trim()).filter(Boolean),after=re=>{const i=lines.findIndex(l=>re.test(l));return i>=0?(lines[i].replace(re,'').trim()||lines[i+1]||''):''};
   let loc=after(/^location:?/i);if(!loc){const c=lines.find(l=>/^[A-ZÀ-Þ][\p{L} .'-]{1,40},\s*[A-ZÀ-Þ][\p{L} .'-]{1,40}$/u.test(l));if(c)loc=c}
   if(loc&&loc.includes(',')){const [c,...r]=loc.split(',');o.twin_city=clean(c);o.twin_country=clean(r.join(','))}
-  const sg=SIGNS.find(s=>new RegExp('\\b'+s+'\\b','i').test(t));if(sg)o.twin_sign=sg;
-  if(m=t.match(/joined\s+spotify[^\d]{0,20}(20[0-2]\d)/i))o.twin_joined=m[1];
-  if(m=t.match(/\bage\b[^\d]{0,15}(\d{2})\b/i)||t.match(/\b(\d{2})\s*(?:years?\s*old|y\/?o)\b/i))if(+m[1]>=18)o.twin_age=m[1];
-  const ul=after(/^usually\s+listens:?/i);if(ul&&ul.length<40)o.twin_listen=clean(ul);
+  const sg=SIGNS.find(s=>new RegExp('\\b'+s+'\\b','i').test(txt));if(sg)o.twin_sign=sg;
+  if(m=txt.match(/joined\s+spotify[^\d]{0,20}(20[0-2]\d)/i))o.twin_joined=m[1];
+  if(m=txt.match(/\bage\b[^\d]{0,15}(\d{2})\b/i)||txt.match(/\b(\d{2})\s*(?:years?\s*old|y\/?o)\b/i))if(+m[1]>=18)o.twin_age=m[1];
+  const ul=after(/^usually\s+listens:?/i).toLowerCase();if(ul)o.twin_listen=/morning/.test(ul)?'Morning':/afternoon/.test(ul)?'Afternoon':/evening/.test(ul)?'Evening':/night/.test(ul)?'Late night':'';if(!o.twin_listen)delete o.twin_listen;
   return o}
 
 /* ---------- birthday -> age + sign (the date itself is never saved) ---------- */
 function signOf(m,d){const c=[[1,20,'Aquarius'],[2,19,'Pisces'],[3,21,'Aries'],[4,20,'Taurus'],[5,21,'Gemini'],[6,21,'Cancer'],[7,23,'Leo'],[8,23,'Virgo'],[9,23,'Libra'],[10,23,'Scorpio'],[11,22,'Sagittarius'],[12,22,'Capricorn']];let s='Capricorn';for(const [cm,cd,n] of c)if(m>cm||(m===cm&&d>=cd))s=n;return s}
-function applyBday(){const v=F('bday').value;if(!v)return;const [y,m,d]=v.split('-').map(Number);if(!y||!m||!d)return;const t=new Date();let age=t.getFullYear()-y;if(t.getMonth()+1<m||(t.getMonth()+1===m&&t.getDate()<d))age--;
-  F('my_age').value=age;F('my_sign').value=signOf(m,d);$('#bdayOut').textContent=age<18?'Twinned is for people aged 18 and over.':`You're ${age}, ${signOf(m,d)}. That's what your twin's card shows. We don't keep the date.`}
+function applyBday(){const v=F('bday').value;if(!v)return;const [y,m,d]=v.split('-').map(Number);if(!y||!m||!d)return;const now=new Date();let age=now.getFullYear()-y;if(now.getMonth()+1<m||(now.getMonth()+1===m&&now.getDate()<d))age--;
+  F('my_age').value=age;F('my_sign').value=signOf(m,d);$('#bdayOut').textContent=age<18?t('Twinned is for people aged 18 and over.'):t("You're {age}, {sign}. That's what your twin's card shows. We don't keep the date.",{age,sign:t(signOf(m,d))})}
 F('bday').addEventListener('change',applyBday);
 
 /* ---------- city picker (GeoNames cities, loaded on first use) ---------- */
@@ -488,89 +509,90 @@ $$('[data-geo]').forEach(inp=>{const pre=inp.dataset.geo,o=$('#o-'+pre);geoOpts[
   o.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)pickCity(pre,geoOpts[pre].list[+b.dataset.i])})});
 
 /* ---------- matches ---------- */
-async function loadMatches(){if(!profile)return;$('#mSub').textContent='Checking every card…';
-  try{matches=await api.matches()}catch{$('#mSub').textContent='Couldn’t load matches. Tap Refresh.';return}
+async function loadMatches(){if(!profile)return;$('#mSub').textContent=t('Checking every card…');
+  try{matches=await api.matches()}catch{$('#mSub').textContent=t('Couldn’t load matches. Tap Refresh.');return}
   renderMatches();drawPoster()}
 $('#refresh').addEventListener('click',loadMatches);
 function renderMatches(){const twins=matches.filter(m=>m.i_confirmed&&m.they_confirmed).length;
-  $('#mSub').textContent=matches.length?`${matches.length} ${matches.length===1?'card lines':'cards line'} up with yours${twins?`, ${twins} confirmed`:''}.`:'No matches yet.';
+  $('#mSub').textContent=matches.length?t(matches.length===1?'1 card lines up with yours.':'{n} cards line up with yours.',{n:matches.length})+(twins?' '+t('Confirmed twins: {n}',{n:twins}):''):t('No matches yet.');
   $('#navDot').hidden=!matches.some(m=>m.they_confirmed&&!m.i_confirmed);
   $('#posterBox').hidden=false;
-  if(!matches.length){$('#ml').innerHTML=`<div class="empty"><h2>Your twin hasn't joined yet</h2><p class="muted" style="margin:0">Most twins aren't here yet. Share your poster below. The more people who join, the sooner your twin shows up. We'll check again every time you visit.</p></div>`;return}
+  if(!matches.length){$('#ml').innerHTML=`<div class="empty"><h2>${esc(t("Your twin hasn't joined yet"))}</h2><p class="muted" style="margin:0">${esc(t("Most twins aren't here yet. Share your poster below. The more people who join, the sooner your twin shows up. We'll check again every time you visit."))}</p></div>`;return}
   $('#ml').innerHTML=matches.map(m=>{const both=m.i_confirmed&&m.they_confirmed,cls=both?'twin':m.score>=80?'hot':'',
-    label=both?'<span class="label twin">Twins confirmed</span>':m.they_confirmed?'<span class="label hot">They think you’re their twin</span>':m.score>=80?'<span class="label hot">Very likely your twin</span>':m.score>=55?'<span class="label">Possible twin</span>':'<span class="label">Sibling: close taste</span>';
-    const clues=[m.artist_a&&m.artist_b?`${m.artist_a} to ${m.artist_b}`:'',m.song,m.genre].filter(Boolean).join(' · ');
-    const acts=both?`<button class="btn red small" data-chat="${esc(m.id)}" data-n="${esc(m.name)}">Chat</button>`
-      :m.i_confirmed?`<span class="muted">Waiting for ${esc(m.name)} to confirm</span><button class="btn ghost small" data-un="${esc(m.id)}">Undo</button>`
-      :`<button class="btn ${m.they_confirmed?'red':''} small" data-yes="${esc(m.id)}">That's my twin</button>`;
+    L=(c,k)=>`<span class="label${c?' '+c:''}">${esc(t(k))}</span>`,label=both?L('twin','Twins confirmed'):m.they_confirmed?L('hot','They think you’re their twin'):m.score>=80?L('hot','Very likely your twin'):m.score>=55?L('','Possible twin'):L('','Sibling: close taste');
+    const clues=[m.artist_a&&m.artist_b?`${m.artist_a} → ${m.artist_b}`:'',m.song,m.genre].filter(Boolean).join(' · ');
+    const acts=both?`<button class="btn red small" data-chat="${esc(m.id)}" data-n="${esc(m.name)}">${esc(t('Chat'))}</button>`
+      :m.i_confirmed?`<span class="muted">${esc(t('Waiting for {name} to confirm',{name:m.name}))}</span><button class="btn ghost small" data-un="${esc(m.id)}">${esc(t('Undo'))}</button>`
+      :`<button class="btn ${m.they_confirmed?'red':''} small" data-yes="${esc(m.id)}">${esc(t("That's my twin"))}</button>`;
     return `<article class="m ${cls}"><div class="ring" style="--p:${Math.max(0,Math.min(100,+m.score||0))}"><b>${Math.round(+m.score||0)}</b></div><div>${label}<h3>${esc(m.name)}</h3><p class="meta">${esc([m.city,m.country].filter(Boolean).join(', '))}</p><p class="meta">${esc(clues)}</p>
-      ${both&&(m.contact||m.note)?`<div class="reveal">${m.note?`<div>"${esc(m.note)}"</div>`:''}${m.contact?`<div><b>Contact:</b> ${esc(m.contact)}</div>`:''}</div>`:''}
-      <div class="acts">${acts}<button class="btn ghost small" data-rep="${esc(m.id)}">Report</button></div></div></article>`}).join('')}
+      ${both&&(m.contact||m.note)?`<div class="reveal">${m.note?`<div>"${esc(m.note)}"</div>`:''}${m.contact?`<div><b>${esc(t('Contact:'))}</b> ${esc(m.contact)}</div>`:''}</div>`:''}
+      <div class="acts">${acts}<button class="btn ghost small" data-rep="${esc(m.id)}">${esc(t('Report'))}</button></div></div></article>`}).join('')}
 const armed=new Set();
 $('#ml').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-  try{if(b.dataset.yes){b.disabled=true;await api.confirm(b.dataset.yes,true);await loadMatches();const m=matches.find(x=>x.id===b.dataset.yes);toast(m?.they_confirmed?'You’re twins! Chat is open.':'Sent. If they confirm too, chat opens.')}
+  try{if(b.dataset.yes){b.disabled=true;await api.confirm(b.dataset.yes,true);await loadMatches();const m=matches.find(x=>x.id===b.dataset.yes);toast(t(m?.they_confirmed?'You’re twins! Chat is open.':'Sent. If they confirm too, chat opens.'))}
   else if(b.dataset.un){await api.confirm(b.dataset.un,false);await loadMatches()}
   else if(b.dataset.chat)openChat(b.dataset.chat,b.dataset.n);
-  else if(b.dataset.rep){const id=b.dataset.rep;if(!armed.has(id)){armed.add(id);b.textContent='Tap again to report and block';return}await api.report(id,'reported from matches');toast('Reported and blocked. Thanks for keeping Twinned safe.');await loadMatches()}}
-  catch{toast('That didn’t work. Try again.')}});
+  else if(b.dataset.rep){const id=b.dataset.rep;if(!armed.has(id)){armed.add(id);b.textContent=t('Tap again to report and block');return}await api.report(id,'reported from matches');toast(t('Reported and blocked. Thanks for keeping Twinned safe.'));await loadMatches()}}
+  catch{toast(t('That didn’t work. Try again.'))}});
 
 /* ---------- poster ---------- */
 async function drawPoster(){const p=profile;if(!p)return;try{await document.fonts.load('80px "Archivo Black"');await document.fonts.load('40px Archivo')}catch{}
   const c=$('#poster'),x=c.getContext('2d'),W=1080,H=1350;x.fillStyle='#e2432e';x.fillRect(0,0,W,H);
-  const n=34,bw=W/n;for(let i=0;i<n;i++){const t=i/(n-1),k=.35+.65*Math.exp(-((t-.5)**2)/.03);const h1=(70+150*Math.abs(Math.sin(i*1.7)))*k,h2=(70+150*Math.abs(Math.sin(i*1.7+.5)))*k;
+  const n=34,bw=W/n;for(let i=0;i<n;i++){const f=i/(n-1),k=.35+.65*Math.exp(-((f-.5)**2)/.03);const h1=(70+150*Math.abs(Math.sin(i*1.7)))*k,h2=(70+150*Math.abs(Math.sin(i*1.7+.5)))*k;
     x.fillStyle='rgba(255,255,255,.95)';rr(x,i*bw+4,520-h1/2,bw*.38,h1,8);x.fillStyle='#1d2d72';rr(x,i*bw+bw*.5,520-h2/2,bw*.38,h2,8)}
-  x.fillStyle='#fff';x.textBaseline='top';x.font='700 40px Archivo, Arial, sans-serif';x.fillText('LOOKING FOR MY',72,90);x.font='132px "Archivo Black", Arial Black, sans-serif';x.fillText('AUDIO TWIN',66,140);
-  let y=690;x.font='700 34px Archivo, Arial, sans-serif';x.globalAlpha=.85;x.fillText('Somewhere near',72,y);x.globalAlpha=1;y+=46;
+  x.fillStyle='#fff';x.textBaseline='top';x.font='700 40px Archivo, Arial, sans-serif';x.fillText(t('LOOKING FOR MY'),72,90);fitText(x,t('AUDIO TWIN'),66,140,948,132);
+  let y=690;x.font='700 34px Archivo, Arial, sans-serif';x.globalAlpha=.85;x.fillText(t('Somewhere near'),72,y);x.globalAlpha=1;y+=46;
   x.font='72px "Archivo Black", Arial Black, sans-serif';y=wrap(x,[p.twin_city,p.twin_country].filter(Boolean).join(', '),72,y,936,78,2)+22;
-  x.font='700 34px Archivo, Arial, sans-serif';x.globalAlpha=.85;x.fillText('We hop from',72,y);x.globalAlpha=1;y+=46;
+  x.font='700 34px Archivo, Arial, sans-serif';x.globalAlpha=.85;x.fillText(t('We hop from'),72,y);x.globalAlpha=1;y+=46;
   x.font='54px "Archivo Black", Arial Black, sans-serif';y=wrap(x,`${p.artist_a} → ${p.artist_b}`,72,y,936,60,2)+16;
-  x.font='500 38px Archivo, Arial, sans-serif';const sub=[p.song?`We both played ${p.song}`:'',p.genre?`Top genre: ${p.genre}`:''].filter(Boolean);for(const s of sub)y=wrap(x,s,72,y,936,46,2)+4;
-  x.fillStyle='#1d2d72';x.fillRect(0,H-170,W,170);x.fillStyle='#fff';x.font='700 38px Archivo, Arial, sans-serif';x.fillText('Is this your card too? Find me at',72,H-140);x.font='58px "Archivo Black", Arial Black, sans-serif';x.fillText(location.host||'twinned.app',72,H-90)}
+  x.font='500 38px Archivo, Arial, sans-serif';const sub=[p.song?t('We both played {song}',{song:p.song}):'',p.genre?t('Top genre: {genre}',{genre:p.genre}):''].filter(Boolean);for(const s of sub)y=wrap(x,s,72,y,936,46,2)+4;
+  x.fillStyle='#1d2d72';x.fillRect(0,H-170,W,170);x.fillStyle='#fff';x.font='700 38px Archivo, Arial, sans-serif';fitText(x,t('Is this your card too? Find me at'),72,H-140,936,38,'700 {s}px Archivo, Arial, sans-serif');x.font='58px "Archivo Black", Arial Black, sans-serif';x.fillText(location.host||'twinned.app',72,H-90)}
+function fitText(x,txt,X,Y,max,size,font='{s}px "Archivo Black", Arial Black, sans-serif'){let s=size;do{x.font=font.replace('{s}',s);s-=2}while(x.measureText(txt).width>max&&s>16);x.fillText(txt,X,Y)}
 function rr(x,X,Y,w,h,r){x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,r):x.rect(X,Y,w,h);x.fill()}
 function wrap(x,text,X,Y,max,lh,maxLines){const words=String(text||'').split(/\s+/);let line='',n=0;for(let i=0;i<words.length;i++){const test=line?line+' '+words[i]:words[i];if(x.measureText(test).width>max&&line){if(++n>=maxLines){let l=line;while(x.measureText(l+'…').width>max&&l)l=l.slice(0,-1);x.fillText(l+'…',X,Y);return Y+lh}x.fillText(line,X,Y);Y+=lh;line=words[i]}else line=test}if(line){x.fillText(line,X,Y);Y+=lh}return Y}
 const posterBlob=()=>new Promise(r=>$('#poster').toBlob(r,'image/png'));
-const shareText=()=>`Spotify Wrapped gave me an audio twin near ${profile?.twin_city||'somewhere'}. We hop from ${profile?.artist_a} to ${profile?.artist_b}. Is it you? ${location.origin}`;
+const shareText=()=>t('Spotify Wrapped gave me an audio twin near {city}. We hop from {a} to {b}. Is it you? {url}',{city:profile?.twin_city||t('somewhere'),a:profile?.artist_a,b:profile?.artist_b,url:location.origin});
 $('#share').addEventListener('click',async()=>{try{const b=await posterBlob(),f=new File([b],'my-audio-twin.png',{type:'image/png'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:shareText()});return}
   if(navigator.share){await navigator.share({text:shareText(),url:location.origin});return}
-  download(b)}catch(e){if(e?.name!=='AbortError')$('#shareMsg').textContent='Sharing isn’t available here, so use Download.'}});
+  download(b)}catch(e){if(e?.name!=='AbortError')$('#shareMsg').textContent=t('Sharing isn’t available here, so use Download.')}});
 $('#dl').addEventListener('click',async()=>download(await posterBlob()));
-function download(b){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='my-audio-twin.png';document.body.append(a);a.click();a.remove();$('#shareMsg').textContent='Saved. Post it with the link to this site.'}
-$('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(shareText());$('#shareMsg').textContent='Copied. Paste it with your poster.'}catch{$('#shareMsg').textContent=location.origin}});
+function download(b){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='my-audio-twin.png';document.body.append(a);a.click();a.remove();$('#shareMsg').textContent=t('Saved. Post it with the link to this site.')}
+$('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(shareText());$('#shareMsg').textContent=t('Copied. Paste it with your poster.')}catch{$('#shareMsg').textContent=location.origin}});
 
 /* ---------- chat ---------- */
-async function openChat(id,name){chatWith=id;$('#chatName').textContent=name||'Your twin';$('#chat').hidden=false;$('#cl').innerHTML='<p class="muted">Loading…</p>';await renderThread();setTimeout(()=>$('#ct').focus(),50);clearInterval(pollT);pollT=setInterval(renderThread,15000)}
-async function renderThread(){if(!chatWith)return;let t=[];try{t=await api.thread(chatWith)}catch{}
-  const L=$('#cl');L.innerHTML=t.length?t.map(m=>`<div class="bub${m.from_id===uid?' me':''}">${esc(m.body)}<time>${esc(new Date(m.created_at).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</time></div>`).join(''):'<p class="muted" style="margin:auto;text-align:center">You found each other. Say hi!</p>';L.scrollTop=L.scrollHeight}
+async function openChat(id,name){chatWith=id;$('#chatName').textContent=name||t('Your twin');$('#chat').hidden=false;$('#cl').innerHTML=`<p class="muted">${esc(t('Loading…'))}</p>`;await renderThread();setTimeout(()=>$('#ct').focus(),50);clearInterval(pollT);pollT=setInterval(renderThread,15000)}
+async function renderThread(){if(!chatWith)return;let msgs=[];try{msgs=await api.thread(chatWith)}catch{}
+  const L=$('#cl');L.innerHTML=msgs.length?msgs.map(m=>`<div class="bub${m.from_id===uid?' me':''}">${esc(m.body)}<time>${esc(new Date(m.created_at).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</time></div>`).join(''):`<p class="muted" style="margin:auto;text-align:center">${esc(t('You found each other. Say hi!'))}</p>`;L.scrollTop=L.scrollHeight}
 function closeChat(){chatWith=null;$('#chat').hidden=true;clearInterval(pollT)}
 $('#chatX').addEventListener('click',closeChat);$('#chat').addEventListener('click',e=>{if(e.target.id==='chat')closeChat()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#chat').hidden)closeChat()});
-let repArmed=false;$('#chatReport').addEventListener('click',async()=>{if(!repArmed){repArmed=true;$('#chatReport').textContent='Tap to confirm';setTimeout(()=>{repArmed=false;$('#chatReport').textContent='Report'},4000);return}
-  try{await api.report(chatWith,'reported from chat');closeChat();toast('Reported and blocked.');loadMatches()}catch{toast('Couldn’t report. Try again.')}});
+let repArmed=false;$('#chatReport').addEventListener('click',async()=>{if(!repArmed){repArmed=true;$('#chatReport').textContent=t('Tap to confirm');setTimeout(()=>{repArmed=false;$('#chatReport').textContent=t('Report')},4000);return}
+  try{await api.report(chatWith,'reported from chat');closeChat();toast(t('Reported and blocked.'));loadMatches()}catch{toast(t('Couldn’t report. Try again.'))}});
 $('#ct').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#cf').requestSubmit()}});
 let sending=false;$('#cf').addEventListener('submit',async e=>{e.preventDefault();const body=$('#ct').value.trim();if(!body||!chatWith||sending)return;sending=true;
-  try{await api.send(chatWith,body.slice(0,1000));$('#ct').value='';await renderThread()}catch(err){toast(/slow down/i.test(err?.message||'')?'Slow down a little.':'Message didn’t send.')}sending=false});
-function onIncoming(m){if(chatWith&&m.from_id===chatWith)renderThread();else{const who=matches.find(x=>x.id===m.from_id);toast(`New message${who?` from ${who.name}`:''}`);$('#navDot').hidden=false}}
+  try{await api.send(chatWith,body.slice(0,1000));$('#ct').value='';await renderThread()}catch(err){toast(t(/slow down/i.test(err?.message||'')?'Slow down a little.':'Message didn’t send.'))}sending=false});
+function onIncoming(m){if(chatWith&&m.from_id===chatWith)renderThread();else{const who=matches.find(x=>x.id===m.from_id);toast(who?t('New message from {name}',{name:who.name}):t('New message'));$('#navDot').hidden=false}}
 
 /* ---------- account ---------- */
 async function renderAccount(){const u=await api.user().catch(()=>null);
-  if(DEMO){$('#accState').textContent='Demo mode: nothing is saved to a server.';return}
-  if(u?.email){$('#accState').textContent=`Signed in as ${u.email}. You can sign in on any device.`;$('#linkBox').hidden=true}
-  else if(u){$('#accState').textContent='Your card is saved in this browser only.';$('#linkBox').hidden=false}
-  else{$('#accState').textContent='You haven’t added a card yet.';$('#linkBox').hidden=true}}
-$('#linkForm').addEventListener('submit',async e=>{e.preventDefault();try{await api.link($('#linkEmail').value.trim());$('#linkMsg').textContent='Check your inbox and tap the link to confirm.'}catch{$('#linkMsg').textContent='Couldn’t send. Check the address, or it may already be in use. Try signing in instead.'}});
-$('#inForm').addEventListener('submit',async e=>{e.preventDefault();try{await api.signIn($('#inEmail').value.trim());$('#inMsg').textContent='If that email has a saved spot, a sign-in link is on its way.'}catch{$('#inMsg').textContent='If that email has a saved spot, a sign-in link is on its way.'}});
-let delArmed=false;$('#delBtn').addEventListener('click',async()=>{if(!delArmed){delArmed=true;$('#delBtn').textContent='Tap again to delete everything';return}
-  try{await api.del();profile=null;matches=[];LS.set('twin.draft',null);$('#pf').reset();$('#delMsg').textContent='Done. Everything is deleted.';$('#delBtn').textContent='Delete my data';delArmed=false}catch{$('#delMsg').textContent='Couldn’t delete. Try again.'}});
+  if(DEMO){$('#accState').textContent=t('Demo mode: nothing is saved to a server.');return}
+  if(u?.email){$('#accState').textContent=t('Signed in as {email}. You can sign in on any device.',{email:u.email});$('#linkBox').hidden=true}
+  else if(u){$('#accState').textContent=t('Your card is saved in this browser only.');$('#linkBox').hidden=false}
+  else{$('#accState').textContent=t('You haven’t added a card yet.');$('#linkBox').hidden=true}}
+$('#linkForm').addEventListener('submit',async e=>{e.preventDefault();try{await api.link($('#linkEmail').value.trim());$('#linkMsg').textContent=t('Check your inbox and tap the link to confirm.')}catch{$('#linkMsg').textContent=t('Couldn’t send. Check the address, or it may already be in use. Try signing in instead.')}});
+$('#inForm').addEventListener('submit',async e=>{e.preventDefault();try{await api.signIn($('#inEmail').value.trim());$('#inMsg').textContent=t('If that email has a saved spot, a sign-in link is on its way.')}catch{$('#inMsg').textContent=t('If that email has a saved spot, a sign-in link is on its way.')}});
+let delArmed=false;$('#delBtn').addEventListener('click',async()=>{if(!delArmed){delArmed=true;$('#delBtn').textContent=t('Tap again to delete everything');return}
+  try{await api.del();profile=null;matches=[];LS.set('twin.draft',null);$('#pf').reset();$('#delMsg').textContent=t('Done. Everything is deleted.');$('#delBtn').textContent=t('Delete my data');delArmed=false}catch{$('#delMsg').textContent=t('Couldn’t delete. Try again.')}});
 
 /* ---------- bot check (Cloudflare Turnstile, only if a site key is set) ---------- */
 let tsId=null,tsToken=null,tsWait=[];
 function initCaptcha(){const key=String(CFG.turnstileSiteKey||'').trim();if(!key||DEMO)return;
   const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;
-  s.onload=()=>{try{tsId=window.turnstile.render('#ts',{sitekey:key,appearance:'interaction-only',callback:t=>{tsToken=t;tsWait.splice(0).forEach(f=>f(t))},'expired-callback':()=>{tsToken=null},'error-callback':()=>{tsToken=null}})}catch{}};
+  s.onload=()=>{try{tsId=window.turnstile.render('#ts',{sitekey:key,appearance:'interaction-only',callback:tok=>{tsToken=tok;tsWait.splice(0).forEach(f=>f(tok))},'expired-callback':()=>{tsToken=null},'error-callback':()=>{tsToken=null}})}catch{}};
   document.head.append(s)}
 function getCaptcha(){if(!String(CFG.turnstileSiteKey||'').trim())return Promise.resolve(null);if(tsToken)return Promise.resolve(tsToken);
-  pmsg('Checking you\u2019re not a bot…');return new Promise((res,rej)=>{tsWait.push(res);setTimeout(()=>rej(new Error('captcha timeout')),20000)})}
+  pmsg('Checking you’re not a bot…');return new Promise((res,rej)=>{tsWait.push(res);setTimeout(()=>rej(new Error('captcha timeout')),20000)})}
 function resetCaptcha(){tsToken=null;try{if(tsId!=null)window.turnstile.reset(tsId)}catch{}}
 if(CFG.emailLogin){$$('[data-email]').forEach(e=>e.hidden=false);$$('[data-noemail]').forEach(e=>e.hidden=true)}
 initCaptcha();
@@ -581,6 +603,7 @@ let listening=false;
 async function afterAuth(){profile=await api.mine().catch(()=>null);if(profile)fillForm(profile);if(uid&&!listening){listening=true;api.listen(onIncoming)}
   if(profile)api.matches().then(m=>{matches=m;$('#navDot').hidden=!m.some(x=>x.they_confirmed&&!x.i_confirmed)}).catch(()=>{})}
 (async()=>{$('#demoBar').hidden=!DEMO;
+  await setLang(pickLang(),false);
   try{await api.init()}catch{}
   fillForm(LS.get('twin.draft',null));await afterAuth();route();loadHome();
   if(location.hash.includes('access_token'))history.replaceState(null,'','#matches')})();
