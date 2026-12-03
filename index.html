@@ -363,6 +363,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
 <div class="toast" id="toast" hidden role="status"></div>
 <footer class="band" style="padding-block:28px"><div class="wrap"><span>Twinned is a fan project, not affiliated with Spotify. 18+ only.</span><a class="coffee" data-coffee hidden target="_blank" rel="noopener">Buy me a coffee</a><a href="/supporters.html">Supporters</a><span>We store only what you type. Screenshots and birthdays never leave your device. City data: <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0).</span></div></footer>
 
+<script>setTimeout(function(){if(!window.__twinOK){var d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99;background:#16181d;color:#fff;padding:14px 16px;border-radius:14px;font:600 15px/1.4 system-ui,sans-serif';d.textContent='Your browser couldn\u2019t load Twinned. Update your phone (Settings \u203a General \u203a Software Update) or open this page in Chrome.';document.body.appendChild(d)}},6000)</script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js"></script>
@@ -532,10 +533,10 @@ function countryFromText(v){if(!COUNTRY_NAMES){COUNTRY_NAMES=new Map();const cod
   return COUNTRY_NAMES.get(fold(v))||null}
 function genericClues(txt,o){
   const lines=txt.split('\n').map(x=>x.trim()).filter(Boolean);
-  if(!o.twin_sign){for(const [en,names] of Object.entries(SIGN_NAMES)){if(names.some(n=>(/^[\p{Script=Latin}]+$/u.test(n)?new RegExp('(?<!\\p{L})'+n+'(?!\\p{L})','iu'):new RegExp(n,'u')).test(txt))){o.twin_sign=en;break}}}
-  if(!o.twin_joined){const ys=[...txt.matchAll(/(?<!\d)(200[6-9]|201\d|202[0-5])(?!\d)/g)].map(m=>m[1]);if(ys.length)o.twin_joined=ys[0]}
-  if(!o.twin_age){let m=txt.match(new RegExp('(?<!\\d)(\\d{2})\\s*(?:'+AGE_UNITS+')','iu'))||txt.match(new RegExp('(?:'+AGE_LABELS+')[^\\d\\n]{0,15}\\n?\\s*(\\d{2})(?!\\d)','iu'));
-    if(!m){const all=Object.values(SIGN_NAMES).flat();const sl=lines.find(l=>/(?<!\d)\d{2}(?!\d)/.test(l)&&all.some(n=>l.includes(n)));if(sl)m=sl.match(/(?<!\d)(\d{2})(?!\d)/)}
+  if(!o.twin_sign){for(const [en,names] of Object.entries(SIGN_NAMES)){if(names.some(n=>(/^[\p{Script=Latin}]+$/u.test(n)?new RegExp('(?:^|[^\\p{L}])'+n+'(?!\\p{L})','iu'):new RegExp(n,'u')).test(txt))){o.twin_sign=en;break}}}
+  if(!o.twin_joined){const ys=[...txt.matchAll(/(?:^|\D)(200[6-9]|201\d|202[0-5])(?!\d)/g)].map(m=>m[1]);if(ys.length)o.twin_joined=ys[0]}
+  if(!o.twin_age){let m=txt.match(new RegExp('(?:^|\\D)(\\d{2})\\s*(?:'+AGE_UNITS+')','iu'))||txt.match(new RegExp('(?:'+AGE_LABELS+')[^\\d\\n]{0,15}\\n?\\s*(\\d{2})(?!\\d)','iu'));
+    if(!m){const all=Object.values(SIGN_NAMES).flat();const sl=lines.find(l=>/(?:^|\D)\d{2}(?!\d)/.test(l)&&all.some(n=>l.includes(n)));if(sl)m=sl.match(/(?:^|\D)(\d{2})(?!\d)/)}
     if(m&&+m[1]>=18&&+m[1]<=99)o.twin_age=m[1]}
   if(!o.twin_listen){const low=txt.toLowerCase();for(const [en,ws] of Object.entries(LISTEN_WORDS))if(ws.some(w=>low.includes(w))){o.twin_listen=en;break}}
   if(!o.twin_city){for(const l of lines){const parts=l.split(/\s*[,、，]\s*/);if(parts.length===2&&parts[0].length<=40){const cn=countryFromText(parts[1]);if(cn){o.twin_city=parts[0].replace(/^[^\p{L}]+/u,'');o.twin_country=cn;break}}}}
@@ -706,6 +707,7 @@ initCaptcha();
 let listening=false;
 async function afterAuth(){profile=await api.mine().catch(()=>null);if(profile)fillForm(profile);if(uid&&!listening){listening=true;api.listen(onIncoming)}
   if(profile)api.matches().then(m=>{matches=m;$('#navDot').hidden=!m.some(x=>x.they_confirmed&&!x.i_confirmed)}).catch(()=>{})}
+window.__twinOK=true;
 (async()=>{$('#demoBar').hidden=!DEMO;
   await setLang(pickLang(),false);
   try{await api.init()}catch{}
