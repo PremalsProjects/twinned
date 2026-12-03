@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://twinned.vercel.app/sitemap.xml
+Sitemap: https://twinned-one.vercel.app/sitemap.xml
