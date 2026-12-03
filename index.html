@@ -227,6 +227,7 @@ legend+*{clear:both}
     <input type="hidden" id="f-my_lat"><input type="hidden" id="f-my_lon"><input type="hidden" id="f-twin_lat"><input type="hidden" id="f-twin_lon">
     <label class="chk"><input type="checkbox" id="f-on_wall" checked> Show my music clues and the city I'm searching in on the public "Is this you?" wall</label>
     <label class="chk"><input type="checkbox" id="f-ok"> I'm 18 or over and I agree to be shown to people whose cards closely match mine</label>
+    <div id="ts"></div>
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center"><button class="btn red" id="save" type="submit">Find my twin</button><span class="formmsg" id="pmsg" role="status"></span></div>
   </form>
   <datalist id="listens"><option>Morning</option><option>Afternoon</option><option>Evening</option><option>Late night</option></datalist>
@@ -279,15 +280,16 @@ legend+*{clear:both}
 <section class="view band" id="v-account" hidden>
   <div class="acc">
     <h1>Account</h1>
-    <div class="box"><h2>Keep your spot</h2><p class="muted" style="margin:0" id="accState">You don't need an account. Your card is saved in this browser.</p>
+    <div class="box" data-email hidden><h2>Keep your spot</h2><p class="muted" style="margin:0" id="accState">You don't need an account. Your card is saved in this browser.</p>
       <div id="linkBox"><p style="margin:0 0 10px">Add your email so you can get back in from another phone or if you clear your browser. We only use it to sign you in.</p>
       <form class="row" id="linkForm"><input type="email" id="linkEmail" placeholder="you@example.com" autocomplete="email" required aria-label="Email"><button class="btn" type="submit">Save my spot</button></form></div>
       <p class="formmsg" id="linkMsg" role="status"></p>
     </div>
-    <div class="box"><h2>Sign in on this device</h2><p class="muted" style="margin:0">Already saved your spot with an email? We'll send you a sign-in link.</p>
+    <div class="box" data-email hidden><h2>Sign in on this device</h2><p class="muted" style="margin:0">Already saved your spot with an email? We'll send you a sign-in link.</p>
       <form class="row" id="inForm"><input type="email" id="inEmail" placeholder="you@example.com" autocomplete="email" required aria-label="Email"><button class="btn ghost" type="submit">Email me a link</button></form>
       <p class="formmsg" id="inMsg" role="status"></p>
     </div>
+    <div class="box" data-noemail><h2>Where your card lives</h2><p class="muted" style="margin:0">Your card is linked to this browser, with no account or password. Come back on the same phone and browser to see matches and chat. If you clear your browsing data, you'll need to add your card again.</p></div>
     <div class="box"><h2>Delete my data</h2><p class="muted" style="margin:0">Removes your card, confirmations and messages for good.</p>
       <div><button class="btn ghost" id="delBtn" type="button">Delete my data</button></div><p class="formmsg" id="delMsg" role="status"></p>
     </div>
@@ -353,7 +355,7 @@ const live={
   async init(){sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey);const {data:{session}}=await sb.auth.getSession();uid=session?.user?.id||null;
     sb.auth.onAuthStateChange((_e,s)=>{const n=s?.user?.id||null;if(n!==uid){uid=n;afterAuth()}});},
   user:async()=>(await sb.auth.getUser()).data.user,
-  async ensureAuth(){if(uid)return;const {data,error}=await sb.auth.signInAnonymously();if(error)throw error;uid=data.user.id},
+  async ensureAuth(){if(uid)return;const captchaToken=await getCaptcha();const {data,error}=await sb.auth.signInAnonymously(captchaToken?{options:{captchaToken}}:undefined);resetCaptcha();if(error)throw error;uid=data.user.id},
   async stats(){const {data}=await sb.rpc('public_stats');return data||{}},
   async wall(){const {data}=await sb.rpc('public_wall',{lim:24});return data||[]},
   async mine(){if(!uid)return null;const {data}=await sb.from('profiles').select('*').eq('id',uid).maybeSingle();return data},
@@ -422,7 +424,7 @@ $('#pf').addEventListener('submit',async e=>{e.preventDefault();applyBday();awai
   if(!F('ok').checked)return pmsg('Tick the box to confirm you’re 18+ and happy to be matched.',1);
   $('#save').disabled=true;pmsg('Searching…');
   try{await api.save(p);profile=await api.mine()||p;LS.set('twin.draft',null);pmsg('');afterAuth();location.hash='#matches'}
-  catch(err){pmsg(/anonymous/i.test(err?.message||'')?'Sign-ups are switched off right now. Try again soon.':/rate|too many/i.test(err?.message||'')?'Lots of people are joining. Wait a minute and try again.':'Couldn’t save. Check your connection and try again.',1)}
+  catch(err){pmsg(/captcha/i.test(err?.message||'')?'The bot check didn\u2019t finish. Tick the box above if you see one, then try again.':/anonymous/i.test(err?.message||'')?'Sign-ups are switched off right now. Try again soon.':/rate|too many/i.test(err?.message||'')?'Lots of people are joining. Wait a minute and try again.':'Couldn’t save. Check your connection and try again.',1)}
   $('#save').disabled=false});
 
 /* ---------- screenshot reading (on device) ---------- */
@@ -560,6 +562,18 @@ $('#linkForm').addEventListener('submit',async e=>{e.preventDefault();try{await 
 $('#inForm').addEventListener('submit',async e=>{e.preventDefault();try{await api.signIn($('#inEmail').value.trim());$('#inMsg').textContent='If that email has a saved spot, a sign-in link is on its way.'}catch{$('#inMsg').textContent='If that email has a saved spot, a sign-in link is on its way.'}});
 let delArmed=false;$('#delBtn').addEventListener('click',async()=>{if(!delArmed){delArmed=true;$('#delBtn').textContent='Tap again to delete everything';return}
   try{await api.del();profile=null;matches=[];LS.set('twin.draft',null);$('#pf').reset();$('#delMsg').textContent='Done. Everything is deleted.';$('#delBtn').textContent='Delete my data';delArmed=false}catch{$('#delMsg').textContent='Couldn’t delete. Try again.'}});
+
+/* ---------- bot check (Cloudflare Turnstile, only if a site key is set) ---------- */
+let tsId=null,tsToken=null,tsWait=[];
+function initCaptcha(){const key=String(CFG.turnstileSiteKey||'').trim();if(!key||DEMO)return;
+  const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;
+  s.onload=()=>{try{tsId=window.turnstile.render('#ts',{sitekey:key,appearance:'interaction-only',callback:t=>{tsToken=t;tsWait.splice(0).forEach(f=>f(t))},'expired-callback':()=>{tsToken=null},'error-callback':()=>{tsToken=null}})}catch{}};
+  document.head.append(s)}
+function getCaptcha(){if(!String(CFG.turnstileSiteKey||'').trim())return Promise.resolve(null);if(tsToken)return Promise.resolve(tsToken);
+  pmsg('Checking you\u2019re not a bot…');return new Promise((res,rej)=>{tsWait.push(res);setTimeout(()=>rej(new Error('captcha timeout')),20000)})}
+function resetCaptcha(){tsToken=null;try{if(tsId!=null)window.turnstile.reset(tsId)}catch{}}
+if(CFG.emailLogin){$$('[data-email]').forEach(e=>e.hidden=false);$$('[data-noemail]').forEach(e=>e.hidden=true)}
+initCaptcha();
 
 /* ---------- start ---------- */
 {const u=String(CFG.coffeeUrl||'').trim();if(/^https:\/\/(www\.)?(buymeacoffee\.com|ko-fi\.com)\/[A-Za-z0-9_.-]+\/?$/.test(u)){$$('[data-coffee]').forEach(a=>{a.href=u;a.hidden=false});$$('[data-coffee-row]').forEach(r=>r.hidden=false)}}
