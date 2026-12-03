@@ -95,6 +95,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--blue);outline-offse
 <section class="view" id="v-home">
   <div class="hero band"><div class="wrap">
     <div>
+      <div class="invite" id="invite" hidden><b id="invA"></b><span id="invB"></span><button class="btn white small" id="invGo" type="button">That's my card too</button></div>
       <h1>Wrapped gave you a twin. Let's find them.</h1>
       <p>Somewhere out there is a listener with your exact taste, and Spotify won't say who. Drop your twin card here. When your twin drops theirs, the cards click together and you can talk.</p>
       <div class="ctas"><a class="btn white" href="#find">Find my twin</a><a class="btn ghost" style="border-color:#fff;color:#fff" href="#how">How it works</a></div>
@@ -310,6 +311,12 @@ legend+*{clear:both}
 .cf{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
 .cf textarea{flex:1;min-height:48px;max-height:140px;padding:11px 14px;border:2px solid var(--line);border-radius:16px;background:var(--card);resize:none}
 .safety{font-size:13px;color:var(--mute);padding:0 16px 10px;margin:0}
+.sheet{position:fixed;inset:0;z-index:35;background:rgba(10,12,16,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.sheet[hidden]{display:none}
+.sp{background:var(--bg);color:var(--ink);border-radius:22px;padding:22px;max-width:720px;width:100%;max-height:92vh;overflow:auto;display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:22px;align-items:center}
+.sp img{width:100%;border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.2)}.sp h2{font-size:26px;margin-bottom:8px}.sp .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+@media(max-width:640px){.sp{grid-template-columns:1fr}.sp img{max-width:200px;justify-self:center}}
+.invite{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:rgba(0,0,0,.22);border-radius:16px;padding:14px 16px;margin-bottom:18px;font-size:16px}.invite[hidden]{display:none}.invite b{flex-basis:100%}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:700;max-width:90vw}
 footer{border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
@@ -323,10 +330,23 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
     <form class="cf" id="cf"><textarea id="ct" maxlength="1000" rows="1" placeholder="Say hi to your twin" aria-label="Message"></textarea><button class="btn red" type="submit">Send</button></form>
   </div>
 </div>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetH">
+  <div class="sp">
+    <img id="sheetImg" alt="Your shareable poster">
+    <div>
+      <h2 id="sheetH">You're in. Now help your twin find you</h2>
+      <p class="muted" style="margin:0">Your twin has to join too. Share your poster or link: anyone with the same card can tap it and add theirs.</p>
+      <div class="acts"><button class="btn red" data-act="share" type="button">Share poster</button><button class="btn ghost" data-act="dl" type="button">Download</button><button class="btn ghost" data-act="copy" type="button">Copy link</button></div>
+      <p class="formmsg" id="sheetMsg" role="status" style="margin:10px 0 0"></p>
+      <button class="btn ghost small" id="sheetX" type="button" style="margin-top:14px">Maybe later</button>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast" hidden role="status"></div>
 <footer class="band" style="padding-block:28px"><div class="wrap"><span>Twinned is a fan project, not affiliated with Spotify. 18+ only.</span><a class="coffee" data-coffee hidden target="_blank" rel="noopener">Buy me a coffee</a><span>We store only what you type. Screenshots and birthdays never leave your device. City data: <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0).</span></div></footer>
 
 <script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js"></script>
 <script>
 {
@@ -444,7 +464,7 @@ $('#pf').addEventListener('submit',async e=>{e.preventDefault();applyBday();awai
   for(const k of ['my_joined','twin_joined'])if(p[k]&&!(p[k]>=2006&&p[k]<=2026))return pmsg('Spotify join years run from 2006 to 2026.',1);
   if(!F('ok').checked)return pmsg('Tick the box to confirm you’re 18+ and happy to be matched.',1);
   $('#save').disabled=true;pmsg('Searching…');
-  try{await api.save(p);profile=await api.mine()||p;LS.set('twin.draft',null);pmsg('');afterAuth();location.hash='#matches'}
+  try{const first=!profile;await api.save(p);profile=await api.mine()||p;LS.set('twin.draft',null);pmsg('');afterAuth();location.hash='#matches';if(first)openSheet()}
   catch(err){pmsg(/captcha/i.test(err?.message||'')?'The bot check didn’t finish. Tick the box above if you see one, then try again.':/anonymous/i.test(err?.message||'')?'Sign-ups are switched off right now. Try again soon.':/rate|too many/i.test(err?.message||'')?'Lots of people are joining. Wait a minute and try again.':'Couldn’t save. Check your connection and try again.',1)}
   $('#save').disabled=false});
 
@@ -570,20 +590,33 @@ async function drawPoster(){const p=profile;if(!p)return;try{await document.font
   x.font='72px "Archivo Black", Arial Black, sans-serif';y=wrap(x,[p.twin_city,p.twin_country].filter(Boolean).join(', '),72,y,936,78,2)+22;
   x.font='700 34px Archivo, Arial, sans-serif';x.globalAlpha=.85;x.fillText(t('We hop from'),72,y);x.globalAlpha=1;y+=46;
   x.font='54px "Archivo Black", Arial Black, sans-serif';y=wrap(x,`${p.artist_a} → ${p.artist_b}`,72,y,936,60,2)+16;
-  x.font='500 38px Archivo, Arial, sans-serif';const sub=[p.song?t('We both played {song}',{song:p.song}):'',p.genre?t('Top genre: {genre}',{genre:p.genre}):''].filter(Boolean);for(const s of sub)y=wrap(x,s,72,y,936,46,2)+4;
-  x.fillStyle='#1d2d72';x.fillRect(0,H-170,W,170);x.fillStyle='#fff';x.font='700 38px Archivo, Arial, sans-serif';fitText(x,t('Is this your card too? Find me at'),72,H-140,936,38,'700 {s}px Archivo, Arial, sans-serif');x.font='58px "Archivo Black", Arial Black, sans-serif';x.fillText(location.host||'twinned.app',72,H-90)}
+  x.font='500 38px Archivo, Arial, sans-serif';const sub=[p.song?t('We both played {song}',{song:p.song}):'',p.genre?t('Top genre: {genre}',{genre:p.genre}):''].filter(Boolean);for(const s of sub)if(y<H-300)y=wrap(x,s,72,y,936,46,1)+4;
+  x.fillStyle='#1d2d72';x.fillRect(0,H-230,W,230);x.fillStyle='#fff';
+  const q=window.qrcode?(()=>{try{const r=qrcode(0,'L');r.addData(shareUrl());r.make();return r}catch{return null}})():null,QS=180,qx=W-72-QS,qy=H-205,tw=q?qx-72-36:936;
+  x.textBaseline='top';fitText(x,t('Is this your card too? Scan or visit'),72,H-175,tw,38,'700 {s}px Archivo, Arial, sans-serif');fitText(x,location.host||'findmywrappedtwin.vercel.app',72,H-118,tw,58);
+  if(q){const n=q.getModuleCount(),pad=10,m=(QS-pad*2)/n;x.fillStyle='#fff';rr(x,qx,qy,QS,QS,12);x.fillStyle='#1d2d72';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(qx+pad+k*m,qy+pad+r*m,Math.ceil(m),Math.ceil(m))}}
 function fitText(x,txt,X,Y,max,size,font='{s}px "Archivo Black", Arial Black, sans-serif'){let s=size;do{x.font=font.replace('{s}',s);s-=2}while(x.measureText(txt).width>max&&s>16);x.fillText(txt,X,Y)}
 function rr(x,X,Y,w,h,r){x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,r):x.rect(X,Y,w,h);x.fill()}
 function wrap(x,text,X,Y,max,lh,maxLines){const words=String(text||'').split(/\s+/);let line='',n=0;for(let i=0;i<words.length;i++){const test=line?line+' '+words[i]:words[i];if(x.measureText(test).width>max&&line){if(++n>=maxLines){let l=line;while(x.measureText(l+'…').width>max&&l)l=l.slice(0,-1);x.fillText(l+'…',X,Y);return Y+lh}x.fillText(line,X,Y);Y+=lh;line=words[i]}else line=test}if(line){x.fillText(line,X,Y);Y+=lh}return Y}
 const posterBlob=()=>new Promise(r=>$('#poster').toBlob(r,'image/png'));
-const shareText=()=>t('Spotify Wrapped gave me an audio twin near {city}. We hop from {a} to {b}. Is it you? {url}',{city:profile?.twin_city||t('somewhere'),a:profile?.artist_a,b:profile?.artist_b,url:location.origin});
-$('#share').addEventListener('click',async()=>{try{const b=await posterBlob(),f=new File([b],'my-audio-twin.png',{type:'image/png'});
+function shareUrl(){const u=new URL(location.origin+'/');const p=profile||{};if(p.twin_city)u.searchParams.set('c',p.twin_city);if(p.artist_a)u.searchParams.set('a',p.artist_a);if(p.artist_b)u.searchParams.set('b',p.artist_b);return u.href}
+const shareText=()=>t('Spotify Wrapped gave me an audio twin near {city}. We hop from {a} to {b}. Is it you? {url}',{city:profile?.twin_city||t('somewhere'),a:profile?.artist_a,b:profile?.artist_b,url:shareUrl()});
+async function doShare(msg){try{const b=await posterBlob(),f=new File([b],'my-audio-twin.png',{type:'image/png'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:shareText()});return}
-  if(navigator.share){await navigator.share({text:shareText(),url:location.origin});return}
-  download(b)}catch(e){if(e?.name!=='AbortError')$('#shareMsg').textContent=t('Sharing isn’t available here, so use Download.')}});
-$('#dl').addEventListener('click',async()=>download(await posterBlob()));
-function download(b){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='my-audio-twin.png';document.body.append(a);a.click();a.remove();$('#shareMsg').textContent=t('Saved. Post it with the link to this site.')}
-$('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(shareText());$('#shareMsg').textContent=t('Copied. Paste it with your poster.')}catch{$('#shareMsg').textContent=location.origin}});
+  if(navigator.share){await navigator.share({text:shareText(),url:shareUrl()});return}
+  download(b,msg)}catch(e){if(e?.name!=='AbortError')msg.textContent=t('Sharing isn’t available here, so use Download.')}}
+function download(b,msg){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='my-audio-twin.png';document.body.append(a);a.click();a.remove();msg.textContent=t('Saved. Post it with the link to this site.')}
+async function doCopy(msg){try{await navigator.clipboard.writeText(shareText());msg.textContent=t('Copied. Paste it with your poster.')}catch{msg.textContent=shareUrl()}}
+$('#share').addEventListener('click',()=>doShare($('#shareMsg')));
+$('#dl').addEventListener('click',async()=>download(await posterBlob(),$('#shareMsg')));
+$('#copy').addEventListener('click',()=>doCopy($('#shareMsg')));
+$('#sheet').addEventListener('click',async e=>{const m=$('#sheetMsg');if(e.target.id==='sheet'||e.target.id==='sheetX'){$('#sheet').hidden=true;return}
+  const a=e.target.closest('[data-act]')?.dataset.act;if(a==='share')doShare(m);else if(a==='dl')download(await posterBlob(),m);else if(a==='copy')doCopy(m)});
+async function openSheet(){await drawPoster();$('#sheetMsg').textContent='';$('#sheetImg').src=$('#poster').toDataURL('image/jpeg',.85);$('#sheet').hidden=false}
+/* ---------- invite links ---------- */
+const INV=(()=>{const q=new URLSearchParams(location.search),c=(q.get('c')||'').slice(0,80),a=(q.get('a')||'').slice(0,80),b=(q.get('b')||'').slice(0,80);return a&&b?{c,a,b}:null})();
+function showInvite(){if(!INV||profile)return;$('#invA').textContent=INV.c?t('Someone is looking for their audio twin near {city}.',{city:INV.c}):t('Someone is looking for their audio twin.');$('#invB').textContent=t('Their card hops from {a} to {b}. Does yours say the same?',{a:INV.a,b:INV.b});$('#invite').hidden=false}
+$('#invGo').addEventListener('click',()=>{if(!F('artist_a').value)F('artist_a').value=INV.a;if(!F('artist_b').value)F('artist_b').value=INV.b;saveDraft();location.hash='#find';toast(t('Connection filled in. Add the rest of your card.'))});
 
 /* ---------- chat ---------- */
 async function openChat(id,name){chatWith=id;$('#chatName').textContent=name||t('Your twin');$('#chat').hidden=false;$('#cl').innerHTML=`<p class="muted">${esc(t('Loading…'))}</p>`;await renderThread();setTimeout(()=>$('#ct').focus(),50);clearInterval(pollT);pollT=setInterval(renderThread,15000)}
@@ -630,7 +663,7 @@ async function afterAuth(){profile=await api.mine().catch(()=>null);if(profile)f
 (async()=>{$('#demoBar').hidden=!DEMO;
   await setLang(pickLang(),false);
   try{await api.init()}catch{}
-  fillForm(LS.get('twin.draft',null));await afterAuth();route();loadHome();
+  fillForm(LS.get('twin.draft',null));await afterAuth();route();loadHome();showInvite();
   if(location.hash.includes('access_token'))history.replaceState(null,'','#matches')})();
 }
 </script>
