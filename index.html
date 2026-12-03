@@ -460,7 +460,7 @@ const api=DEMO?demo:live;
 /* ---------- routing ---------- */
 const VIEWS=['home','find','matches','account'];
 function route(){let v=location.hash.slice(1);if(v.includes('access_token')||v.includes('error='))v='matches';if(!VIEWS.includes(v))v='home';
-  if(v==='matches'&&!profile){v='find'}
+  if(v==='matches'&&!profile){v='find';history.replaceState(null,'','#find');toast(t('Add your card first. Your matches appear here once it’s posted.'))}
   VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);$$('[data-nav]').forEach(a=>{if(a.dataset.nav===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(v==='matches')loadMatches();if(v==='account')renderAccount();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
