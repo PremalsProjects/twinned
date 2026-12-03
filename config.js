@@ -5,7 +5,7 @@ window.TWIN_CONFIG = {
   supabaseAnonKey: "sb_publishable_OffF0HkzLtFD9ZaJ5xhXWQ_BS81ks-d",
   coffeeUrl: "https://buymeacoffee.com/premalsprojects",
   // Cloudflare Turnstile site key (public). Leave empty to switch the bot check off.
-  turnstileSiteKey: "",
+  turnstileSiteKey: "0x4AAAAAAGeWs2xZI92drj59",
   // Turn on once custom email (SMTP) is set up in Supabase.
   emailLogin: false
 };
